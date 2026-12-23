@@ -1,0 +1,14 @@
+# Личные настройки. Скопируйте в config.local.yaml: он не попадает в git,
+# а репозиторий публичный. Указывайте только то, что отличается от config.yaml.
+
+risk:
+  deposit_usd: 1000        # пример, впишите свой депозит
+  risk_percent: 1.0
+
+instrument:
+  # Из MT5: Котировки -> XAUUSDm -> Свойства
+  contract_size: 100
+  min_lot: 0.01
+  lot_step: 0.01
+  typical_spread: 0.24
+  confirmed: true          # поставьте true, когда сверили числа с MT5

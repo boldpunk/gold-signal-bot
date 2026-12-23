@@ -1,0 +1,81 @@
+# Общие настройки. Файл публичный: личное (депозит, риск) пишите в config.local.yaml.
+# Числа стратегии стартовые, их проверит бэктест (docs/TZ.md, раздел 5).
+
+mode: demo                 # live закрыт до прохождения допуска (docs/TZ.md, раздел 10)
+
+time:
+  display_timezone: Asia/Tashkent
+  alerts_from: "12:00"
+  alerts_to: "22:00"
+
+instrument:
+  symbol: XAUUSDm
+  contract_size: 100       # унций в 1 лоте
+  min_lot: 0.01
+  lot_step: 0.01           # не подтверждено, сверить с MT5
+  typical_spread: 0.24     # долларов; медиана по архиву Exness за ноябрь 2026
+  confirmed: false         # true после сверки с MT5
+
+risk:
+  deposit_usd: null        # пока не задан, объём в алертах не считается
+  risk_percent: 1.0
+
+market:
+  provider: null           # выбирается на этапе 2: ctrader | metaapi | oanda | twelvedata
+  history_bars: 500
+  candle_close_grace_ms: 300
+  stale_quote_seconds: 5
+  no_data_alert_seconds: 60
+  max_clock_drift_ms: 500
+  offset_max_age_hours: 48
+  session_break_quiet_minutes: 15
+
+strategy:
+  atr_period: 14
+  swing_bars: 3
+  level:
+    lookback_bars: 480
+    min_touches: 2
+    min_touch_gap_bars: 4
+    width_atr: 0.25
+    max_breaks: 3
+  breakout_atr: 0.10
+  pullback:
+    touch_lookback_bars: 6
+    max_close_distance_atr: 0.5
+  retest:
+    max_bars: 12
+  entry_half_width_atr: 0.10
+  stop:
+    buffer_atr: 0.20
+    min_atr: 0.5
+    min_spreads: 5
+    max_atr: 3.0
+  min_rr: 1.5              # от худшей цены зоны входа, с учётом спреда
+  chase_min_rr: 1.3        # ниже этого риск/прибыль сигнал неактуален
+  chase_max_stop_fraction: 0.25
+
+filters:
+  spread_median_multiple: 1.5
+  spread_median_hours: 24
+  news_minutes_before: 30
+  news_minutes_after: 30
+  fomc_minutes_after: 90
+  same_level_cooldown_minutes: 30
+  max_active_per_direction: 1
+  daily_stop_streak: 2
+  signal_ttl_minutes: 10
+
+ai:
+  enabled: true
+  news_model: claude-haiku-5-5
+  review_model: claude-sonnet-5-6
+  summary_interval_minutes: 15
+  summary_stale_minutes: 30
+  daily_budget_usd: 0.50
+
+logging:
+  level: INFO
+  directory: logs
+  max_megabytes: 10
+  backups: 10

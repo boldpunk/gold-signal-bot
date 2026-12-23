@@ -1,0 +1,28 @@
+# Секреты и личные настройки
+.env
+.env.*
+!.env.example
+config.local.yaml
+
+# Данные и логи
+/data/
+/logs/
+*.db
+*.db-wal
+*.db-shm
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+
+# Редакторы и ОС
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
