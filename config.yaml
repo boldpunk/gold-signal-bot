@@ -5,23 +5,26 @@ mode: demo                 # live закрыт до прохождения до�
 
 time:
   display_timezone: Asia/Tashkent
-  alerts_from: "12:00"
-  alerts_to: "22:00"
+  # Американская сессия. Время Нью-Йорка, чтобы переход США на летнее время
+  # учитывался сам: по Ташкенту это 18:00–02:00 зимой и 17:00–01:00 летом.
+  alerts_timezone: America/New_York
+  alerts_from: "08:00"
+  alerts_to: "16:00"
 
 instrument:
   symbol: XAUUSDm
   contract_size: 100       # унций в 1 лоте
   min_lot: 0.01
-  lot_step: 0.01           # не подтверждено, сверить с MT5
+  lot_step: 0.01
   typical_spread: 0.24     # долларов; медиана по архиву Exness за ноябрь 2026
-  confirmed: false         # true после сверки с MT5
+  confirmed: true          # лоты подтверждены по MT5, контракт — по справке Exness
 
 risk:
   deposit_usd: null        # пока не задан, объём в алертах не считается
   risk_percent: 1.0
 
 market:
-  provider: null           # выбирается на этапе 2: ctrader | metaapi | oanda | twelvedata
+  provider: ctrader
   history_bars: 500
   candle_close_grace_ms: 300
   stale_quote_seconds: 5

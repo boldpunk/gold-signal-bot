@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import time
+from datetime import UTC, datetime, time
 from decimal import Decimal
 from pathlib import Path
 
@@ -17,7 +17,7 @@ def write_local(root: Path, text: str, encoding: str = "utf-8") -> None:
 def test_project_config_is_valid_and_starts_in_demo(root: Path) -> None:
     config = load_config(root)
     assert config.mode == "demo"
-    assert config.time.alerts_from == time(12, 0)
+    assert config.time.alerts_from == time(8, 0)
     assert config.instrument.min_lot == Decimal("0.01")  # без ошибки float
 
 
@@ -37,15 +37,14 @@ def test_local_config_overrides_only_given_values(root: Path) -> None:
 def test_local_example_works(root: Path) -> None:
     write_local(root, (REPO / "config.local.example.yaml").read_text(encoding="utf-8"))
     config = load_config(root)
-    assert config.instrument.confirmed
-    assert [w for w in config.warnings() if "Депозит" in w or "MT5" in w] == []
+    assert config.warnings() == []
 
 
 def test_warns_about_everything_not_set_up(root: Path) -> None:
+    write_local(root, "instrument:\n  confirmed: false\n")
     text = "\n".join(load_config(root).warnings())
     assert "Депозит" in text
     assert "MT5" in text
-    assert "Источник цен" in text
 
 
 @pytest.mark.parametrize(
@@ -62,7 +61,7 @@ def test_warns_about_everything_not_set_up(root: Path) -> None:
         ("instrument:\n  lot_step: 0.03\n", "min_lot должен делиться на lot_step"),
         ("time:\n  display_timezone: Asia/Tashkentt\n", "неизвестный часовой пояс"),
         ("time:\n  alerts_from: 12:00\n", "время пишется в кавычках"),
-        ('time:\n  alerts_from: "22:00"\n', "совпадают"),
+        ('time:\n  alerts_from: "16:00"\n', "совпадают"),
         ("ai:\n  summary_stale_minutes: 10\n", "summary_stale_minutes должен быть больше"),
         ("mode: Live\n", "mode"),
         ("mode: live\n", "режим live закрыт"),
@@ -104,3 +103,31 @@ def test_notepad_encodings(root: Path) -> None:
     write_local(root, "# депозит\nmode: demo\n", encoding="cp1251")
     with pytest.raises(ConfigError, match="UTF-8"):
         load_config(root)
+
+
+@pytest.mark.parametrize(
+    ("moment", "expected"),
+    [
+        ("2026-12-22 12:59", False),  # зима: 18:00–02:00 по Ташкенту
+        ("2026-12-22 13:00", True),
+        ("2026-12-22 20:59", True),
+        ("2026-12-22 21:00", False),
+        ("2026-07-15 12:00", True),  # лето: на час раньше
+        ("2026-07-15 20:00", False),
+    ],
+)
+def test_alert_hours_follow_new_york(root: Path, moment: str, expected: bool) -> None:
+    at = datetime.fromisoformat(moment).replace(tzinfo=UTC)
+    assert load_config(root).time.alerts_allowed(at) is expected
+
+
+def test_alert_window_across_midnight(root: Path) -> None:
+    write_local(
+        root,
+        'time:\n  alerts_timezone: Asia/Tashkent\n  alerts_from: "18:00"\n  alerts_to: "02:00"\n',
+    )
+    config = load_config(root).time
+    assert config.alerts_allowed(datetime(2026, 12, 22, 20, 59, tzinfo=UTC))
+    assert not config.alerts_allowed(datetime(2026, 12, 22, 21, 0, tzinfo=UTC))
+    start, end = config.alert_window(datetime(2026, 12, 22, 14, 0, tzinfo=UTC))
+    assert (end - start).total_seconds() == 8 * 3600

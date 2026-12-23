@@ -25,11 +25,11 @@ def start_logging(root: Path, *secrets: str) -> Path:
 
 
 def test_env_is_read_and_blank_means_unset(root: Path) -> None:
-    write_env(root, f"TELEGRAM_TOKEN={BOT_TOKEN}\nCHAT_ID= 42 \nFEED_API_KEY=\n")
+    write_env(root, f"TELEGRAM_TOKEN={BOT_TOKEN}\nCHAT_ID= 42 \nCTRADER_CLIENT_ID=\n")
     secrets = load_secrets(root)
     status = secrets.status()
     assert status["TELEGRAM_TOKEN"]
-    assert not status["FEED_API_KEY"]
+    assert not status["CTRADER_CLIENT_ID"]
     assert not status["ANTHROPIC_API_KEY"]
     assert sorted(secrets.values()) == sorted([BOT_TOKEN, "42"])
 
@@ -127,14 +127,14 @@ def test_check_command_reports_without_values(
     root: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     write_env(root, f"TELEGRAM_TOKEN={BOT_TOKEN}\n")
-    assert main(["check", "--root", str(root)]) == 0
+    assert main(["--root", str(root), "check"]) == 0
     output = capsys.readouterr()
     assert "TELEGRAM_TOKEN: задан" in output.out
-    assert "FEED_API_KEY: не задан" in output.out
+    assert "CTRADER_CLIENT_ID: не задан" in output.out
     assert BOT_TOKEN not in output.out + output.err
 
 
 def test_check_command_fails_on_bad_config(root: Path, capsys: pytest.CaptureFixture[str]) -> None:
     (root / "config.local.yaml").write_text("mod: demo\n", encoding="utf-8")
-    assert main(["check", "--root", str(root)]) == 1
+    assert main(["--root", str(root), "check"]) == 1
     assert "mod: неизвестный параметр" in capsys.readouterr().err

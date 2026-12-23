@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from datetime import time
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any, Literal, Self
@@ -33,10 +33,11 @@ class Section(BaseModel):
 
 class TimeConfig(Section):
     display_timezone: str
+    alerts_timezone: str
     alerts_from: time
     alerts_to: time
 
-    @field_validator("display_timezone")
+    @field_validator("display_timezone", "alerts_timezone")
     @classmethod
     def _known_timezone(cls, value: str) -> str:
         try:
@@ -63,6 +64,23 @@ class TimeConfig(Section):
     def tz(self) -> ZoneInfo:
         return ZoneInfo(self.display_timezone)
 
+    def alerts_allowed(self, moment: datetime) -> bool:
+        """Попадает ли момент в часы алертов. Окно может переходить через полночь."""
+        now = moment.astimezone(ZoneInfo(self.alerts_timezone)).time()
+        if self.alerts_from < self.alerts_to:
+            return self.alerts_from <= now < self.alerts_to
+        return now >= self.alerts_from or now < self.alerts_to
+
+    def alert_window(self, moment: datetime) -> tuple[datetime, datetime]:
+        """Ближайшее к моменту окно алертов в часовом поясе показа."""
+        zone = ZoneInfo(self.alerts_timezone)
+        day = moment.astimezone(zone).date()
+        start = datetime.combine(day, self.alerts_from, zone)
+        end = datetime.combine(day, self.alerts_to, zone)
+        if self.alerts_from > self.alerts_to:
+            end = datetime.combine(day + timedelta(days=1), self.alerts_to, zone)
+        return start.astimezone(self.tz), end.astimezone(self.tz)
+
 
 class InstrumentConfig(Section):
     symbol: Annotated[str, Field(min_length=1)]
@@ -86,7 +104,7 @@ class RiskConfig(Section):
 
 
 class MarketConfig(Section):
-    provider: Literal["ctrader", "metaapi", "oanda", "twelvedata"] | None
+    provider: Literal["ctrader"]
     history_bars: Annotated[int, Field(ge=500)]
     candle_close_grace_ms: Annotated[int, Field(ge=0, le=1500)]
     stale_quote_seconds: PositiveInt
@@ -206,8 +224,6 @@ class Config(Section):
             found.append("Депозит не задан: объём в алертах не будет считаться.")
         if not self.instrument.confirmed:
             found.append(f"Спецификация {self.instrument.symbol} не сверена с MT5.")
-        if self.market.provider is None:
-            found.append("Источник цен не выбран (этап 2).")
         return found
 
 

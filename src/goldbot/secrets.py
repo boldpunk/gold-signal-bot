@@ -21,8 +21,9 @@ class Secrets(BaseSettings):
     telegram_token: SecretStr | None = None
     chat_id: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
-    feed_api_key: SecretStr | None = None
-    feed_account_id: SecretStr | None = None
+    ctrader_client_id: SecretStr | None = None
+    ctrader_client_secret: SecretStr | None = None
+    ctrader_account_id: SecretStr | None = None
     healthcheck_url: SecretStr | None = None
 
     @field_validator("*", mode="after")
@@ -32,9 +33,9 @@ class Secrets(BaseSettings):
             return None
         return SecretStr(value.get_secret_value().strip())
 
-    @field_validator("chat_id", mode="after")
+    @field_validator("chat_id", "ctrader_account_id", mode="after")
     @classmethod
-    def _numeric_chat_id(cls, value: SecretStr | None) -> SecretStr | None:
+    def _numeric_id(cls, value: SecretStr | None) -> SecretStr | None:
         if value is not None and not value.get_secret_value().removeprefix("-").isdecimal():
             raise ValueError("ожидалось число")
         return value

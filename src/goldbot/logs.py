@@ -24,6 +24,9 @@ _SECRET_PATTERNS = (
 )
 
 # Эти библиотеки пишут в INFO полный URL запроса, а в URL Telegram лежит токен.
+# Секреты, полученные во время работы: токены источника цен.
+_runtime_secrets: set[str] = set()
+
 _CHATTY_LOGGERS = ("httpx", "httpx2", "httpcore", "aiohttp", "websockets")
 
 
@@ -36,16 +39,21 @@ class RedactingFormatter(logging.Formatter):
             datefmt="%Y-%m-%dT%H:%M:%S",
         )
         self.converter = time.gmtime
-        # Длинные первыми: иначе короткий секрет внутри длинного оставит его хвост.
-        self._secrets = sorted({s for s in secrets if s}, key=len, reverse=True)
+        self._secrets = {s for s in secrets if s}
 
     def format(self, record: logging.LogRecord) -> str:
         text = super().format(record)
-        for secret in self._secrets:
+        # Длинные первыми: иначе короткий секрет внутри длинного оставит его хвост.
+        for secret in sorted(self._secrets | _runtime_secrets, key=len, reverse=True):
             text = text.replace(secret, MASK)
         for pattern in _SECRET_PATTERNS:
             text = pattern.sub(MASK, text)
         return text
+
+
+def mask_in_logs(*secrets: str) -> None:
+    """Добавляет к маскировке секреты, которых не было при запуске."""
+    _runtime_secrets.update(secret for secret in secrets if secret)
 
 
 def setup_logging(config: LoggingConfig, root: Path, secrets: Iterable[str]) -> Path:
